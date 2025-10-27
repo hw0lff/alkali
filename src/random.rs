@@ -44,7 +44,7 @@
 
 use crate::{mem, require_init, AlkaliError};
 use libsodium_sys as sodium;
-use rand_core::{impls, CryptoRng, Error as RandError, RngCore};
+use rand_core::{TryCryptoRng, TryRngCore};
 
 /// The length of a seed for use with [`fill_random_from_seed`].
 pub const SEED_LENGTH: usize = sodium::randombytes_SEEDBYTES as usize;
@@ -91,35 +91,28 @@ crate::error_type! {
 #[derive(Clone, Copy, Debug)]
 pub struct SodiumRng;
 
-impl RngCore for SodiumRng {
-    fn next_u32(&mut self) -> u32 {
-        random_u32().unwrap()
+impl TryRngCore for SodiumRng {
+    type Error = AlkaliError;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+        random_u32()
     }
 
-    fn next_u64(&mut self) -> u64 {
-        impls::next_u64_via_u32(self)
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        // Taken from: rand_core::impls::next_u64_via_u32(self)
+
+        // Use LE; we explicitly generate one value before the next.
+        let x = u64::from(self.try_next_u32()?);
+        let y = u64::from(self.try_next_u32()?);
+        Ok((y << 32) | x)
     }
 
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
-        self.try_fill_bytes(dest).unwrap();
-    }
-
-    #[cfg(feature = "std")]
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), RandError> {
-        fill_random(dest).map_err(RandError::new)
-    }
-
-    #[cfg(not(feature = "std"))]
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), RandError> {
-        fill_random(dest).map_err(|_| {
-            core::num::NonZeroU32::new(RandError::CUSTOM_START)
-                .unwrap()
-                .into()
-        })
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), AlkaliError> {
+        fill_random(dest)
     }
 }
 
-impl CryptoRng for SodiumRng {}
+impl TryCryptoRng for SodiumRng {}
 
 /// Returns a random 32-bit integer.
 pub fn random_u32() -> Result<u32, AlkaliError> {
@@ -224,7 +217,7 @@ mod tests {
         fill_random, fill_random_from_seed, random_u32, random_u32_in_range, Seed, SodiumRng,
     };
     use crate::AlkaliError;
-    use rand_core::{Error as RandError, RngCore};
+    use rand_core::TryRngCore;
 
     #[test]
     fn random_u32_appears_random() -> Result<(), AlkaliError> {
@@ -304,14 +297,14 @@ mod tests {
     }
 
     #[test]
-    fn sodiumrng_is_rngcore() -> Result<(), RandError> {
+    fn sodiumrng_is_rngcore() -> Result<(), AlkaliError> {
         let mut x: u64;
 
         for shift in [0, 8, 16, 24, 32, 40, 48, 56] {
             let mut seen = [false; 256];
 
             for _ in 0..65535 {
-                x = SodiumRng.next_u64();
+                x = SodiumRng.try_next_u64()?;
                 seen[((x >> shift) & 0xff) as usize] = true;
             }
 

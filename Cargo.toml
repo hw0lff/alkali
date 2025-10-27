@@ -14,17 +14,17 @@ features = ["aes", "alloc", "hazmat"]
 rustdoc-args = ["--cfg", "doc_cfg"]
 
 [dependencies]
-lazy_static = "1.4"
+lazy_static = "1.5"
 libc = { version = "0.2", default-features = false }
-libsodium-sys-stable = "1.19"
-rand_core = { version = "0.6" }
+libsodium-sys-stable = "1.22"
+rand_core = { version = "0.9" }
 serde = { version = "1.0", default-features = false, features = ["derive"], optional = true }
 serde-big-array = { version = "0.5", optional = true }
 
 [dev-dependencies]
 anyhow = "1.0"
-rand = "0.8"
-rpassword = "7.2"
+rand = "0.9"
+rpassword = "7.4"
 
 [features]
 aead-chacha20 = []
