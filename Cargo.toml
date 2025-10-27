@@ -8,6 +8,7 @@ repository = "https://github.com/tom25519/alkali"
 license = "MIT OR Apache-2.0"
 keywords = ["cryptography", "libsodium", "nacl", "sodium"]
 categories = ["api-bindings", "cryptography"]
+rust-version = "1.83"
 
 [package.metadata.docs.rs]
 features = ["aes", "alloc", "hazmat"]
