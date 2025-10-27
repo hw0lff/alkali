@@ -42,3 +42,6 @@ sha2 = []
 std = ["rand_core/std"]
 stream = []
 use-pkg-config = ["libsodium-sys-stable/use-pkg-config"]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(doc_cfg)'] }
